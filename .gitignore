@@ -4,3 +4,5 @@ outputs/
 __pycache__/
 *.pyc
 .DS_Store
+seaclear_incele.py
+seaclear_ornekleri_goster.py

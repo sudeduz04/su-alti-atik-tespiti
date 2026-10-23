@@ -1,0 +1,214 @@
+Ultralytics sürümü: 8.4.184
+Paket yolu: /Users/sudeduz/Desktop/sualti-atik-tespiti/.venv/lib/python3.9/site-packages/ultralytics/__init__.py
+
+--- DetectionValidator.update_metrics ---
+    def update_metrics(self, preds: list[dict[str, torch.Tensor]], batch: dict[str, Any]) -> None:
+        """Update metrics with new predictions and ground truth.
+
+        Args:
+            preds (list[dict[str, torch.Tensor]]): List of predictions from the model.
+            batch (dict[str, Any]): Batch data containing ground truth.
+        """
+        for si, pred in enumerate(preds):
+            self.seen += 1
+            pbatch = self._prepare_batch(si, batch)
+            cls = pbatch["cls"].cpu().numpy()
+            im_idx = self.eval_ids[self.seen - 1] if self.is_custom_json else None
+            if self.build_gdict:
+                boxes = ops.xyxy2ltwh(
+                    ops.scale_boxes(pbatch["imgsz"], pbatch["bboxes"].clone(), pbatch["ori_shape"], pbatch["ratio_pad"])
+                ).tolist()
+                self.gdict["images"].append({"id": im_idx})
+                self.gdict["annotations"].extend(
+                    {
+                        "id": (im_idx << 32 | i) + 1,
+                        "image_id": im_idx,
+                        "category_id": self.class_map[int(c)],
+                        "bbox": b,
+                        "area": b[2] * b[3],
+                        "iscrowd": 0,
+                    }
+                    for i, (b, c) in enumerate(zip(boxes, cls))
+                )
+            predn = self._prepare_pred(pred)
+            if self.is_custom_json:
+                self.pred_counts.append(len(predn["cls"]))
+
+            no_pred = predn["cls"].shape[0] == 0
+            self.metrics.update_stats(
+                {
+                    **self._process_batch(predn, pbatch),
+                    "target_cls": cls,
+                    "target_img": np.unique(cls),
+                    "conf": np.zeros(0) if no_pred else predn["conf"].cpu().numpy(),
+                    "pred_cls": np.zeros(0) if no_pred else predn["cls"].cpu().numpy(),
+                    "im_name": Path(pbatch["im_file"]).name,
+                }
+            )
+            if self.args.plots:
+                self.confusion_matrix.process_batch(predn, pbatch, conf=self.args.conf)
+                if self.args.visualize:
+                    self.confusion_matrix.plot_matches(
+                        batch["img"][si],
+                        pbatch["im_file"],
+                        self.save_dir,
+                        self.args.show_labels,
+                        self.args.show_conf,
+                    )
+
+            if no_pred:
+                continue
+
+            if self.args.save_json or self.args.save_txt:
+                predn_scaled = self.scale_preds(predn, pbatch)
+            if self.args.save_json:
+                self.pred_to_json(predn_scaled, pbatch)
+            if self.args.save_txt:  # flatten the split-relative path so a/1.jpg and b/1.jpg write a_1.txt and b_1.txt
+                name = "_".join(Path(pbatch["im_file"]).relative_to(self.label_root).with_suffix("").parts)
+                self.save_one_txt(
+                    predn_scaled, self.args.save_conf, pbatch["ori_shape"], self.save_dir / "labels" / f"{name}.txt"
+                )
+
+
+--- DetectionValidator._process_batch ---
+    def _process_batch(self, preds: dict[str, torch.Tensor], batch: dict[str, Any]) -> dict[str, np.ndarray]:
+        """Return correct prediction matrix.
+
+        Args:
+            preds (dict[str, torch.Tensor]): Dictionary containing prediction data with 'bboxes' and 'cls' keys.
+            batch (dict[str, Any]): Batch dictionary containing ground truth data with 'bboxes' and 'cls' keys.
+
+        Returns:
+            (dict[str, np.ndarray]): Dictionary containing 'tp' key with correct prediction matrix of shape (N, 10) for
+                10 IoU levels.
+        """
+        if batch["cls"].shape[0] == 0 or preds["cls"].shape[0] == 0:
+            return {"tp": np.zeros((preds["cls"].shape[0], self.niou), dtype=bool)}
+        iou = box_iou(batch["bboxes"], preds["bboxes"])
+        return {"tp": self.match_predictions(preds["cls"], batch["cls"], iou).cpu().numpy()}
+
+
+--- ConfusionMatrix.process_batch ---
+    def process_batch(
+        self,
+        detections: dict[str, torch.Tensor],
+        batch: dict[str, Any],
+        conf: float = 0.25,
+        iou_thres: float = 0.45,
+    ) -> None:
+        """Update confusion matrix for object detection task.
+
+        Args:
+            detections (dict[str, torch.Tensor]): Dictionary containing detected bounding boxes and their associated
+                information. Should contain 'cls', 'conf', and 'bboxes' keys, where 'bboxes' can be Array[N, 4] for
+                regular boxes or Array[N, 5] for OBB with angle.
+            batch (dict[str, Any]): Batch dictionary containing ground truth data with 'bboxes' (Array[M, 4]| Array[M,
+                5]) and 'cls' (Array[M]) keys, where M is the number of ground truth objects.
+            conf (float, optional): Confidence threshold for detections.
+            iou_thres (float, optional): IoU threshold for matching detections to ground truth. This is a matching
+                threshold, not the NMS `iou` argument, and the detection validator uses this 0.45 default.
+
+        Notes:
+            Matching is greedy and one-to-one: each detection claims its best unclaimed ground truth above
+            `iou_thres` in descending confidence order, the same policy the detection validator applies, but
+            class-agnostic so cross-class confusions are still counted.
+        """
+        gt_cls, gt_bboxes = batch["cls"], batch["bboxes"]
+        if self.matches is not None:  # only if visualization is enabled
+            self.matches = {k: defaultdict(list) for k in ("TP", "FP", "FN", "GT")}
+            for i in range(gt_cls.shape[0]):
+                self._append_matches("GT", batch, i)  # store GT
+        is_obb = gt_bboxes.shape[1] == 5  # check if boxes contains angle for OBB
+        no_pred = detections["cls"].shape[0] == 0
+        if gt_cls.shape[0] == 0:  # Check if labels is empty
+            if not no_pred:
+                detections = {k: detections[k][detections["conf"] > conf] for k in detections}
+                detection_classes = detections["cls"].int().tolist()
+                for i, dc in enumerate(detection_classes):
+                    self.matrix[dc, self.nc] += 1  # FP
+                    self._append_matches("FP", detections, i)
+            return
+        if no_pred:
+            gt_classes = gt_cls.int().tolist()
+            for i, gc in enumerate(gt_classes):
+                self.matrix[self.nc, gc] += 1  # FN
+                self._append_matches("FN", batch, i)
+            return
+
+        detections = {k: detections[k][detections["conf"] > conf] for k in detections}
+        gt_classes = gt_cls.int().tolist()
+        detection_classes = detections["cls"].int().tolist()
+        bboxes = detections["bboxes"]
+        iou = batch_probiou(gt_bboxes, bboxes) if is_obb else box_iou(gt_bboxes, bboxes)
+
+        iou = iou.cpu().numpy()
+        gt_match = np.full(len(gt_classes), -1)
+        candidates = np.flatnonzero((iou > iou_thres).any(0))
+        for det_idx in candidates[np.argsort(-detections["conf"].cpu().numpy()[candidates], kind="stable")]:
+            gt_idx = iou[:, det_idx].argmax()
+            if iou[gt_idx, det_idx] > iou_thres:
+                gt_match[gt_idx] = det_idx
+                iou[gt_idx] = 0
+        matched_det = set(gt_match[gt_match >= 0].tolist())
+        for i, gc in enumerate(gt_classes):
+            if (di := gt_match[i].item()) >= 0:
+                dc = detection_classes[di]
+                self.matrix[dc, gc] += 1  # TP if class is correct else both an FP and an FN
+                if dc == gc:
+                    self._append_matches("TP", detections, di)
+                else:
+                    self._append_matches("FP", detections, di)
+                    self._append_matches("FN", batch, i)
+            else:
+                self.matrix[self.nc, gc] += 1  # FN
+                self._append_matches("FN", batch, i)
+
+        for i, dc in enumerate(detection_classes):
+            if i not in matched_det:
+                self.matrix[dc, self.nc] += 1  # FP
+                self._append_matches("FP", detections, i)
+
+
+--- ConfusionMatrix.plot ---
+        def wrapper(*args, **kwargs):
+            """Set rc parameters and backend, call the original function, and restore the settings."""
+            import matplotlib.pyplot as plt  # scope for faster 'import ultralytics'
+
+            # Prepend Arial Unicode for non-Latin text (CJK, Arabic, etc.); matplotlib falls back if missing
+            if "font.sans-serif" not in rcparams and not wrapper._fonts_registered:
+                from matplotlib import font_manager
+
+                # Register any fonts in Ultralytics config dir (e.g. Arial.Unicode.ttf) with matplotlib
+                known = {f.fname for f in font_manager.fontManager.ttflist}
+                for f in USER_CONFIG_DIR.glob("*.ttf"):
+                    if str(f) not in known:
+                        font_manager.fontManager.addfont(str(f))
+                wrapper._fonts_registered = True
+            rc = (
+                rcparams
+                if "font.sans-serif" in rcparams
+                else {**rcparams, "font.sans-serif": ["Arial Unicode MS", *plt.rcParams.get("font.sans-serif", [])]}
+            )
+
+            original_backend = plt.get_backend()
+            switch = backend.lower() != original_backend.lower()
+            if switch:
+                # Resolve configured backends first, as get_backend() may return an unavailable backend name
+                if plt._backend_mod is None:
+                    try:
+                        plt.switch_backend(original_backend)
+                    except ImportError:
+                        original_backend = None
+                plt.close("all")  # auto-close()ing of figures upon backend switching is deprecated since 3.8
+                plt.switch_backend(backend)
+
+            # Plot with backend and always revert to original backend
+            try:
+                with plt.rc_context(rc):
+                    result = func(*args, **kwargs)
+            finally:
+                if switch:
+                    plt.close("all")
+                    if original_backend:
+                        plt.switch_backend(original_backend)
+            return result
