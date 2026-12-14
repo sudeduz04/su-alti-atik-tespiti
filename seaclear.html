@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeaClear • Sualtı atık tespiti</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f8;color:#102535;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--teal:#007780;--line:#d6e0e8}
+header,article,aside{background:white;border:1px solid var(--line);box-shadow:0 2px 5px #143d5906}header{border-width:0 0 1px}
+main,nav{width:min(1180px,94%);margin:auto}nav,.row,button,.brand,.status,.item{display:flex;align-items:center}
+nav{height:66px;gap:26px}.brand{font-size:26px;font-weight:700;letter-spacing:-1px;gap:9px;border-right:1px solid var(--line);padding-right:30px}
+button{background:none;color:#475b6b;font:inherit;border:none;cursor:pointer;justify-content:center;gap:10px;font-weight:500}
+button:hover{color:var(--teal);background:#effafa}nav button{height:100%;border-bottom:3px solid transparent;padding:3px 9px 0}nav .on{border-color:var(--teal);color:var(--teal);font-weight:650}
+.status{margin-left:auto;font-size:14px;gap:9px}.dot{display:inline-block;width:12px;height:12px;border-radius:100%;background:#20bd77}
+.row,.item{justify-content:space-between}.row{margin:26px 0 20px}h1,h2{margin:0;letter-spacing:-.035em}h1{font-size:34px}h2{font-size:22px}
+#pick,.tabs .on{background:var(--teal);color:white;font-weight:600}#pick{padding:13px 20px;border-radius:9px}#pick:hover{background:#005d65}
+.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:18px}article,aside{border-radius:15px;min-width:0}article{padding:12px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:#f6f9fc;margin-bottom:12px;max-width:100%}.tabs button{padding:10px 22px;border-radius:7px;font-size:15px}
+img{display:block;width:100%;border-radius:8px}#photo{aspect-ratio:16/9;object-fit:contain;background:#092833}
+aside,#experiments article{padding:24px}.big{font-size:60px;color:var(--teal);font-weight:700;margin-top:14px}
+.small,p,small{color:#516676;line-height:1.5}#counts{margin:16px 0;border-bottom:1px solid var(--line)}.item{padding:12px 0;border-top:1px solid var(--line);gap:10px}.item b{margin-left:auto}.small{display:flex;justify-content:space-between;font-size:15px;margin-top:9px}
+#examples{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:30px}#examples button{position:relative;padding:0;border-radius:9px}#examples .on{outline:3px solid var(--teal);outline-offset:3px}#examples span{position:absolute;bottom:10px;left:10px;background:white;padding:6px 10px;border-radius:6px;font-size:14px;font-weight:600;color:#132937}
+#note{margin:12px 3px 2px;font-size:15px}#note:empty,[hidden]{display:none!important}#error{color:#ab3030}
+#experiments img{max-width:880px;margin:auto}table{width:100%;text-align:left;border-collapse:collapse;margin-top:20px}td,th{padding:12px;border-bottom:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}#examples{grid-template-columns:1fr 1fr}.status{display:none}nav{gap:8px}.brand{padding-right:10px;font-size:20px}.row{margin:18px 0}h1{font-size:24px}.tabs{width:100%}.tabs button{flex:1;padding:10px 2px;font-size:13px}nav button,#pick{font-size:14px;padding:10px 6px}.brand svg{width:28px}#pick{min-width:120px}#examples span{font-size:12px;padding:4px}#experiments article{padding:10px}td,th{padding:6px;font-size:13px}}
+</style>
+<header><nav><div class="brand"><svg width="43" height="30" viewBox="0 0 44 30" fill="none" stroke="#08beb8" stroke-width="5" stroke-linecap="round"><path d="M4 11Q12 2 23 9T41 5M3 23Q11 14 22 21T40 17"/></svg>SeaClear</div>
+<button class="on">Görüntü analizi</button><button>Deneyler</button><div class="status"><i class="dot"></i>Model hazır</div></nav></header>
+<main><section id="analysis">
+<div class="row"><h1>Sualtı atık tespiti</h1><button id="pick"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>Görüntü seç</button></div>
+<input type="file" accept="image/png,image/jpeg,image/webp" hidden id="file">
+<div id="error" role="alert"></div>
+<div class="grid"><article><div class="tabs"><button>Orijinal</button><button class="on">Tespitler</button><button>Isı haritası</button><button>Etiketler</button></div>
+<img id="photo" alt="Analiz hazırlanıyor"><p id="note" aria-live="polite"></p></article>
+<aside><h2>Tespit özeti</h2><div class="big" id="total">–</div><span id="subtitle">toplam tespit</span><div id="counts"></div>
+<div class="small">Model <b>YOLO11n · Ham</b></div><div class="small">Güven eşiği <b>0,25</b></div><div class="small">Cihaz <b>CPU</b></div></aside></div>
+<div class="row"><h2>Örnek görüntüler</h2><small>Jakljan · Doğrulama</small></div><div id="examples"></div>
+</section>
+<section id="experiments" hidden><div class="row"><h1>Ham ve CLAHE karşılaştırması</h1></div>
+<article><img src="/grafik" alt="Beş eğitim turunda doğrulama mAP50 eğrileri">
+<table><tr><th>4. tur</th><th>mAP50</th><th>mAP50–95</th></tr><tr><td>Ham</td><td>%24,72</td><td>%13,79</td></tr><tr><td>CLAHE</td><td>%21,77</td><td>%12,85</td></tr></table>
+<p>Ham model 2,95 yüzde puan önde. CLAHE yerel kontrastı artırdı ancak bu deneyde tespit başarısını artırmadı.</p>
+<p>mAP50, tahmin ve etiket kutuları için en az 0,50 IoU (kesişim / birleşim) koşulunda sınıfların ortalama tespit performansını ölçer. Fotoğrafların doğru bilinme yüzdesi değildir.</p>
+<h2>Ham modelin sınıf bazında AP50 sonuçları</h2><p>Lastik %73,63 · Cam şişe %12,24 · Metal kutu %11,42 · Plastik şişe %1,48</p>
+<small>Jakljan doğrulama grubu · 306 görüntü · 417 etiket. Slano test değerlendirmesi yapılmadı.</small></article></section></main>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('.tabs button')];
+let data,mode=1,sequence=0;
+function select(group,index){group.forEach((b,i)=>{b.classList.toggle('on',i===index);b.setAttribute('aria-pressed',i===index)})}
+const nav=[...document.querySelectorAll('nav button')];
+nav.forEach((b,i)=>b.onclick=()=>{select(nav,i);$('#analysis').hidden=!!i;$('#experiments').hidden=!i});
+function show(i){
+ if(!data)return;
+ mode=i;select(tabs,i);$('#photo').src=data.views[i];$('#photo').alt=tabs[i].textContent;
+ const empty=+$('#total').textContent===0;
+ $('#note').textContent=i===3?'Veri setindeki hedef nesne sayısı '+data.truth+'.':i===0?'':empty?'Tespit bulunamadı. Bu karede eşiği geçen tahmin yok.':i===2?'Model tahminlerine göre mavi düşük, sarı orta-yüksek, kırmızı en yüksek yoğunluğu gösterir. Her kare ayrı ölçeklenir. Kareler karşılaştırılamaz. Coğrafi konum gösterilmez.':'';
+}
+tabs.forEach((b,i)=>b.onclick=()=>show(i));
+async function load(id,file){
+ const n=++sequence;
+ $('#error').textContent='';$('.status').textContent='Analiz ediliyor…';
+ try{
+ const response=await fetch(file?'/analiz':'/'+id,file?{method:'POST',body:file,headers:{'X-SeaClear':'1'}}:{});
+ if(!response.ok)throw Error();
+ const result=await response.json();if(n!==sequence)return;
+ data=result;tabs[3].hidden=!!file;
+ $('#total').textContent=data.counts.reduce((a,b)=>a+b);
+ $('#counts').innerHTML=[3,1,0,2].map(i=>'<div class="item"><i class="dot" style="background:'+['#ffb543','#209bec','#a272e5','#16c692'][i]+'"></i>'+data.labels[i]+'<b>'+data.counts[i]+'</b></div>').join('');
+ select([...$('#examples').children],ids.indexOf(id));show(file?1:mode);
+ }catch(e){if(n===sequence)$('#error').textContent=file?'Görüntü açılamadı. En fazla 15 MB ve 25 megapiksel JPG, PNG veya WebP seçin.':'Örnek açılamadı. Sunucuyu ve Jakljan dosyalarını kontrol edin.'}
+ finally{if(n===sequence)$('.status').innerHTML='<i class="dot"></i>Model hazır'}
+}
+const ids=[3889,3669,3665,3626];
+ids.forEach((id,i)=>{const b=document.createElement('button');b.innerHTML='<img src="/'+id+'.jpg" alt="Jakljan '+id+'"><span>'+['Lastik tespiti','Sınıf karışıklığı','Kaçırılan şişeler','Yanlış alarm'][i]+'</span>';b.onclick=()=>load(id);$('#examples').append(b)});
+$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{const f=e.target.files[0];if(f)load(null,f);e.target.value=''};
+load(3889);
+</script></html>
