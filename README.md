@@ -1,16 +1,16 @@
-# Sualtı Atık Tespiti ve Kirlilik Haritalama Sistemi
+# Su Altı Atık Tespiti ve Kirlilik Haritalama Sistemi
 
-Sualtı görüntülerinde atıkların tespit edilmesi, görüntü iyileştirme yöntemlerinin tespit başarısına etkisinin incelenmesi ve atık dağılımının görselleştirilmesi amacıyla geliştirilen bir projedir.
+Su altı görüntülerinde atıkların tespit edilmesi, görüntü iyileştirme yöntemlerinin tespit başarısına etkisinin incelenmesi ve atık dağılımının görselleştirilmesi amacıyla geliştirilen bir projedir.
 
 Proje, Yazılım Mühendisliği 4. sınıf Sayısal Görüntü İşleme dersi kapsamında geliştirilmektedir.
 
 ## Projenin Amacı
 
-Sualtı görüntülerindeki renk kayması, düşük kontrast ve bulanıklık gibi sorunlar, atıkların tespit edilmesini zorlaştırabilir.
+Su altı görüntülerindeki renk kayması, düşük kontrast ve bulanıklık gibi sorunlar, atıkların tespit edilmesini zorlaştırabilir.
 
 Bu projede aşağıdaki çalışmalar hedeflenmektedir:
 
-- Sualtı görüntülerindeki belirli atık türlerinin tespit edilmesi.
+- Su altı görüntülerindeki belirli atık türlerinin tespit edilmesi.
 - Renk ve kontrast iyileştirme yöntemlerinin uygulanması.
 - Ham ve iyileştirilmiş görüntülerle elde edilen tespit sonuçlarının karşılaştırılması.
 - Tespit edilen atıkların tür ve konum bilgilerinin analiz edilmesi.

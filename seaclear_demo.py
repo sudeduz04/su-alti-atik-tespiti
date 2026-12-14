@@ -163,7 +163,7 @@ def main():
         path = args.foto
         if not path:
             dialog = subprocess.run(
-                ["osascript", "-e", 'POSIX path of (choose file with prompt "Sualtı fotoğrafı seç" of type {"public.image"})'],
+                ["osascript", "-e", 'POSIX path of (choose file with prompt "Su altı fotoğrafı seç" of type {"public.image"})'],
                 capture_output=True, text=True)
             if dialog.returncode:
                 if "-128" in dialog.stderr:
