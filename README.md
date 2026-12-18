@@ -19,7 +19,7 @@ Bu projede aşağıdaki çalışmalar hedeflenmektedir:
 ## Yerel web arayüzü
 
 ```bash
-cd ~/Desktop/sualti-atik-tespiti
+cd ~/Desktop/su-alti-atik-tespiti
 source .venv/bin/activate
 python seaclear_web.py
 ```
@@ -28,12 +28,21 @@ Terminal açıkken [localhost:8765](http://localhost:8765) adresini açın. Durd
 
 **Görüntü seç** ile en fazla 15 MB ve 25 megapiksel JPG, PNG veya WebP yükleyin. Fotoğraf bellekte işlenir. Etiketler yalnızca hazır örneklerde görünür. **Deneyler** sekmesi ham ve CLAHE doğrulama sonuçlarını gösterir.
 
+### Web demosunda izlenecek sıra
+
+1. Jakljan örneğini seçin ve Tespitler ile Etiketler arasında geçiş yapın. Örnek adları ham model gözlemlerini anlatır. Üstteki seçim kutusu ile ham, CLAHE ve birleşik sonuçları inceleyin.
+2. Bölgeler sekmesi kutu merkezlerini 3 × 3 eşit hücrede sayar. En yüksek sayıya sahip hücreleri birlikte vurgular. Yüzdeler her sınıfın toplam tahminler içindeki payını verir. Tekrarlanan kutular sayıyı artırabilir.
+3. Aşağıdaki görüntü iyileştirme panelinde Gray World (kanal ortalamalarını eşitlemeyi hedefleyen 0,5–2 arası kazanç), bilateral filtre (çap 7, iki sigma 50) ve CLAHE aşamalarını sırayla inceleyin. İlk üç seçenek birikimlidir. Yalnız CLAHE seçeneği doğrudan orijinale uygulanır. Parlaklık histogramları gri tonlarda 256 seviyenin piksel sayılarını karşılaştırır. Tek renkli sahnelerde beyaz dengesi hatalı renkler oluşturabilir.
+4. İki modelin tahminlerini ve haritalarını yan yana açın. Üstteki analiz seçimi, alttaki görsel aşama ve iki model karşılaştırması birbirinden bağımsızdır. Deneyler sekmesinde ölçümleri gösterin.
+
+Web için her iki hafif renk deneyinin weights/best.pt dosyaları gereklidir. İşlem kodu `seaclear_isleme.py` içindedir. Aşağıdaki PNG demosu yalnızca ham modeli kullanır.
+
 ## Sunum demosu • macOS / MacBook Air M4
 
 VS Code’da proje klasörünü açın. **Python: Select Interpreter** ile `.venv/bin/python` seçin. Mevcut ortam Python 3.9.6 kullanıyor. Terminalde aşağıdaki ilk blok yeterli.
 
 ```bash
-cd ~/Desktop/sualti-atik-tespiti
+cd ~/Desktop/su-alti-atik-tespiti
 source .venv/bin/activate
 python seaclear_demo.py --sunum --cpu
 ```
@@ -103,7 +112,21 @@ Ham best.pt ile CPU üzerinde tekrar doğrulama (Ultralytics, 306 görüntü, 41
 | Cam şişe | 232 | %12,24 |
 | Lastik | 37 | %73,63 |
 
-**Nihai test** için doğrulanmış sonuç kaydı bulunamadı. Slano üzerinde değerlendirme çalıştırılmadı. İleride tek seferlik testten önce ham best.pt, split=test, imgsz=640, batch=4, conf=0,001, NMS IoU=0,70, CPU ve mAP50 ile mAP50–95 ölçütleri sabitlenebilir. Düşük değerlendirme eşiği, farklı güven seviyelerindeki tahminleri ölçmek içindir.
+### Birleşik ön işleme ve nihai test
+
+[Ölçüm kodu](seaclear_olc.py) sabit ham best.pt ile CPU üzerinde çalıştırıldı. Giriş 640, batch 4, conf 0,001, NMS IoU 0,70. Düşük güven eşiği farklı güven düzeylerinde ölçüm içindir. Web demosu 0,25 kullanır. Eğitim CSV’si ve sabit ağırlıkla yeniden ölçüm ayrı kayıtlardır.
+
+| Veri ve işlem | Görüntü / etiket | mAP50 | mAP50–95 |
+|---|---:|---:|---:|
+| [Jakljan ham](runs/seaclear_olcum_ham/sonuc.json) | 306 / 417 | %24,69 | %13,77 |
+| [Jakljan birleşik](runs/seaclear_olcum_birlesik/sonuc.json) | 306 / 417 | %18,14 | %10,74 |
+| [Slano nihai test, ham](runs/seaclear_olcum_test/sonuc.json) | 239 / 445 | %7,67 | %5,32 |
+
+Aynı model ve doğrulama karelerinde birleşik işlem mAP50’yi 6,55 yüzde puan düşürdü. Her filtrenin tek başına etkisi ve bu filtrelerle yeniden eğitimin etkisi ölçülmedi. Bu karşılaştırma, iki ayrı modelin kullanıldığı ham ve CLAHE deneyinden farklıdır.
+
+Slano’da metal kutu (37 etiket) AP50 %21,50, plastik şişe (75) %0,48, cam şişe (322) %8,59 ve lastik (11) %0,13. Özellikle lastikte doğrulamadaki yüksek başarı yeni bölgeye taşınmadı. Az sayıda lastik etiketi nedeniyle bu sınıfın sonucu dikkatle yorumlanmalı. Test yalnızca seçilen ham model için bir kez yapıldı. Model veya eşik seçiminde kullanılmadı.
+
+Ölçüm kayıtları hazırdır. Sunum için yeniden ölçüm gerekmez. Betik `ham` ve `birlesik` seçenekleriyle doğrulama, `test` ile nihai değerlendirme yapar. Mevcut ölçüm dizinlerine yazmaz. Geçici etiket kopyalarını kullanır.
 
 ## Kullanılan Teknolojiler
 
@@ -162,7 +185,7 @@ Test grubu, geliştirme sırasında model ve ayar seçimi için kullanılmamakta
 ## Proje Yapısı
 
 ```text
-sualti-atik-tespiti/
+su-alti-atik-tespiti/
 ├── data/
 │   ├── seaclear/                  # Kaynak görüntüler ve COCO etiketleri
 │   ├── seaclear_bolunmus/         # Eğitim, doğrulama ve test listeleri
