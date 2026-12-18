@@ -1,0 +1,43 @@
+{
+  "kind": "test",
+  "model": "runs/seaclear_ham_hafif_renk/weights/best.pt",
+  "settings": {
+    "split": "test",
+    "device": "cpu",
+    "imgsz": 640,
+    "batch": 4,
+    "conf": 0.001,
+    "iou": 0.7,
+    "workers": 0,
+    "plots": false,
+    "save_json": false,
+    "augment": false,
+    "half": false
+  },
+  "images": 239,
+  "objects": 445,
+  "map50": 0.07674663543624491,
+  "map5095": 0.05315114597439412,
+  "classes": [
+    {
+      "name": "can_metal",
+      "labels": 37,
+      "ap50": 0.2149718007633719
+    },
+    {
+      "name": "bottle_plastic",
+      "labels": 75,
+      "ap50": 0.004839028273834936
+    },
+    {
+      "name": "bottle_glass",
+      "labels": 322,
+      "ap50": 0.08591664939102042
+    },
+    {
+      "name": "tire_rubber",
+      "labels": 11,
+      "ap50": 0.0012590633167523819
+    }
+  ]
+}
