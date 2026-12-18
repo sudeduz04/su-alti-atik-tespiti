@@ -1,5 +1,6 @@
 """Yalnızca yerel bilgisayarda çalışan SeaClear görüntüleyicisi."""
 import base64
+from seaclear_isleme import balance, denoise, contrast, histogram, regions
 import errno
 from http.client import HTTPConnection, HTTPException
 import io
@@ -62,26 +63,41 @@ def analyze(source, number=None):
         image = ImageOps.exif_transpose(src).convert("RGB")
     image.thumbnail((1920, 1920))
     w, h = image.size
-    with lock:
-        boxes = model.predict(image, device="cpu", imgsz=640, conf=THRESHOLD,
-                              iou=.7, verbose=False, save=False)[0].boxes.data.cpu().numpy()
-    original = url(image)
-    views = [original, annotated(image, boxes), original]
-    heat = density(boxes, w, h)
-    if heat is not None:
-        field = cv2.resize(heat, (w, h))
-        tint = cv2.applyColorMap(np.uint8(field*255), cv2.COLORMAP_JET)[:, :, ::-1]
-        views[2] = url(Image.composite(Image.blend(image, Image.fromarray(tint), .68),
-                                       image, Image.fromarray(np.uint8(field > .01)*255)))
+    rgb = np.asarray(image)
+    corrected = balance(rgb)
+    filtered = denoise(corrected)
+    stages = [rgb, corrected, filtered, contrast(filtered), contrast(rgb)]
+    photos = [Image.fromarray(stage) for stage in stages]
+    sources = [url(photo) for photo in photos]
+    predictions = [predict(model, photos[0], sources[0]),
+                   predict(clahe_model, photos[4], sources[4]),
+                   predict(model, photos[3], sources[3])]
     truth = []
     if number:
         labels = ROOT / f"data/seaclear_yolo/labels/val/sc_{number:06}.txt"
         for row in labels.read_text().splitlines():
             cls, x, y, bw, bh = map(float, row.split())
             truth.append(((x-bw/2)*w, (y-bh/2)*h, (x+bw/2)*w, (y+bh/2)*h, None, cls))
-        views.append(annotated(image, truth))
-    return json.dumps(dict(views=views, labels=LABELS, truth=len(truth),
-                           counts=np.bincount(boxes[:, 5].astype(int), minlength=4).tolist())).encode()
+    return json.dumps(dict(sources=sources, hist=[histogram(x) for x in stages],
+                           predictions=predictions, labels=LABELS, truth=len(truth),
+                           reference=annotated(image, truth) if number else None)).encode()
+
+
+def predict(model, image, original):
+    w, h = image.size
+    with lock:
+        boxes = model.predict(image, device="cpu", imgsz=640, conf=THRESHOLD,
+                              iou=.7, verbose=False, save=False)[0].boxes.data.cpu().numpy()
+    overlay = original
+    heat = density(boxes, w, h)
+    if heat is not None:
+        field = cv2.resize(heat, (w, h))
+        tint = cv2.applyColorMap(np.uint8(field*255), cv2.COLORMAP_JET)[:, :, ::-1]
+        overlay = url(Image.composite(Image.blend(image, Image.fromarray(tint), .68),
+                                       image, Image.fromarray(np.uint8(field > .01)*255)))
+    return dict(marked=annotated(image, boxes), heat=overlay, grid=regions(boxes,w,h),
+                counts=np.bincount(boxes[:,5].astype(int), minlength=4).tolist(),
+                scores=[f"{LABELS[int(c)]} {v:.2f}".replace(".", ",") for v,c in boxes[:,4:]])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -138,6 +154,18 @@ if __name__ == "__main__":
     model = YOLO(str(MODEL))
     if model.names != dict(enumerate(NAMES)):
         raise SystemExit("Model sınıfları uyuşmuyor.")
+    clahe_path = ROOT / "runs/seaclear_clahe_hafif_renk/weights/best.pt"
+    if not clahe_path.is_file():
+        raise SystemExit(f"CLAHE modeli eksik: {clahe_path}")
+    clahe_model = YOLO(str(clahe_path))
+    if clahe_model.names != model.names:
+        raise SystemExit("CLAHE sınıfları uyuşmuyor.")
+    reports = {}
+    for key in ("ham", "birlesik", "test"):
+        report = ROOT / f"runs/seaclear_olcum_{key}/sonuc.json"
+        if report.is_file():
+            reports[key] = json.loads(report.read_text())
+    assets["/olcum"] = ("application/json", json.dumps(reports).encode())
     for path, number in examples():
         if path.is_file():
             with Image.open(path) as thumb:
