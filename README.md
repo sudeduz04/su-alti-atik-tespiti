@@ -84,7 +84,7 @@ Tek fotoğraf için `runs/seaclear_ham_hafif_renk/weights/best.pt` gerekir. Kök
 
 Bunlar özellikle seçilmiş örneklerdir. Genel performans için tüm doğrulama grubuna bakılır. Demoda giriş boyutu ayarı 640, güven eşiği 0,25 ve çakışan kutuları eleme eşiği (NMS IoU) 0,70. Tek kare tahminleriyle toplu değerlendirme farklı sayıda kutu üretebilir.
 
-### Isı haritası neyi ölçüyor?
+### Yoğunluk haritası neyi ölçüyor?
 
 Her tahmin kutusunun merkezi 640 × 360 ızgaraya eşit ağırlıkla bir oy ekler. Gauss filtresi (sigma 24 hücre) bu oyları çevreye yayar. Sonuç o karenin en yüksek değerine bölünür. Mavi düşük, sarı orta-yüksek, kırmızı en yüksek göreli yoğunluğu gösterir. Çok düşük değerler saydamdır. Tek kutu da kırmızı merkez oluşturabilir. Farklı fotoğrafların renkleri doğrudan karşılaştırılamaz.
 

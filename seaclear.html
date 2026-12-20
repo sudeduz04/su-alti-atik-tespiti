@@ -39,7 +39,7 @@ canvas{background:#f3f7fa;width:100%;height:115px;display:block;margin:14px 0 4p
 <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="file">
 <div id="error" role="alert"></div>
 <div class="tools"><label>Analiz &nbsp;<select id="pipeline"><option>Ham görüntü · Ham model</option><option>CLAHE · CLAHE modeli</option><option>Birleşik işlem · Ham model</option></select></label><small id="filename"></small></div>
-<div class="grid"><article><div class="tabs"><button>Orijinal</button><button class="on">Tespitler</button><button>Isı haritası</button><button>Etiketler</button><button>Bölgeler</button></div>
+<div class="grid"><article><div class="tabs"><button>Orijinal</button><button class="on">Tespitler</button><button>Yoğunluk haritası</button><button>Etiketler</button><button>Bölgeler</button></div>
 <img id="photo" alt="Analiz hazırlanıyor"><div id="regions" hidden></div><p id="note" aria-live="polite"></p></article>
 <aside><h2>Tespit özeti</h2><div class="big" id="total">–</div><span id="subtitle">toplam tespit</span><div id="counts"></div>
 <div class="small">Model <b id="modelName">YOLO11n · Ham</b></div><div class="small">Güven eşiği <b>0,25</b></div><div class="small">Cihaz <b>CPU</b></div></aside></div>
@@ -51,7 +51,7 @@ canvas{background:#f3f7fa;width:100%;height:115px;display:block;margin:14px 0 4p
 <div class="pair"><div><h3>Orijinal</h3><img id="before" alt="Ham görüntü"><canvas width="768" height="160" id="first"></canvas></div>
 <div><h3 id="stageName"></h3><img id="after" alt="İşlenmiş görüntü"><canvas width="768" height="160" id="second"></canvas></div></div>
 <p id="method"></p><small>Parlaklık histogramı · Solda siyah (0), sağda beyaz (255). Çubuk yüksekliği piksel sayısını gösterir. İki grafik aynı ölçeği kullanır.</small></article>
-<article id="compare"><div class="tools"><h2>Aynı karede iki model</h2><select id="compareMode" aria-label="Karşılaştırma görünümü"><option value="marked">Tespitler</option><option value="heat">Isı haritaları</option></select></div>
+<article id="compare"><div class="tools"><h2>Aynı karede iki model</h2><select id="compareMode" aria-label="Karşılaştırma görünümü"><option value="marked">Tespitler</option><option value="heat">Yoğunluk haritaları</option></select></div>
 <div class="pair"><div><h3>Ham görüntü · Ham model</h3><img id="raw" alt="Ham tahmin"><p id="rawInfo"></p></div><div><h3>CLAHE · CLAHE modeli</h3><img id="enhanced" alt="CLAHE tahmini"><p id="enhancedInfo"></p></div></div>
 <p>Fazla kutu daha yüksek başarı anlamına gelmez. Her harita kendi içinde ölçeklenir. Mavi düşük, sarı orta-yüksek, kırmızı en yoğun tahmin bölgesidir. Renkler modeller arasında karşılaştırılamaz.</p></article>
 </section>
