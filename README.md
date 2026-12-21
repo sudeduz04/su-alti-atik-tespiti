@@ -24,7 +24,7 @@ source .venv/bin/activate
 python seaclear_web.py
 ```
 
-Terminal açıkken [localhost:8765](http://localhost:8765) adresini açın. Durdurmak için Ctrl+C kullanın. Sunucu yalnızca bu Mac üzerinde çalışır. CPU üzerinde dört Jakljan örneğini açılışta analiz eder. Demo dosyaları ve her iki deneyin CSV kayıtları gereklidir.
+Sunucu hazır olduğunda [localhost:8765](http://localhost:8765) Google Chrome’da otomatik açılır. Durdurmak için Ctrl+C kullanın. Sunucu yalnızca bu Mac üzerinde çalışır. CPU üzerinde dört Jakljan örneğini açılışta analiz eder. Demo dosyaları ve her iki deneyin CSV kayıtları gereklidir.
 
 **Görüntü seç** ile en fazla 15 MB ve 25 megapiksel JPG, PNG veya WebP yükleyin. Fotoğraf bellekte işlenir. Etiketler yalnızca hazır örneklerde görünür. **Deneyler** sekmesi ham ve CLAHE doğrulama sonuçlarını gösterir.
 

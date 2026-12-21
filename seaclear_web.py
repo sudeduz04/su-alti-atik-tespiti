@@ -5,6 +5,7 @@ import errno
 from http.client import HTTPConnection, HTTPException
 import io
 import json
+import subprocess
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
@@ -16,6 +17,14 @@ from seaclear_demo import (ROOT, MODEL, NAMES, LABELS, THRESHOLD, YOLO, cv2, np,
 COLORS = ["#ffb543", "#46bcff", "#d8a0ff", "#49ffbf"]
 lock = Lock()
 assets = {}
+SITE_URL = "http://localhost:8765"
+
+
+def open_in_chrome():
+    try:
+        subprocess.run(["open", "-a", "Google Chrome", SITE_URL], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        print(f"Google Chrome açılamadı. Site adresi {SITE_URL}", flush=True)
 
 
 def jpeg(image):
@@ -141,7 +150,8 @@ if __name__ == "__main__":
             connection.request("GET", "/")
             response = connection.getresponse()
             if response.status == 200 and b"<title>SeaClear " in response.read(1024):
-                print("SeaClear zaten çalışıyor. Tarayıcıda açın: http://localhost:8765")
+                print(f"SeaClear zaten çalışıyor. {SITE_URL}", flush=True)
+                open_in_chrome()
                 raise SystemExit(0)
         except (OSError, HTTPException):
             pass
@@ -176,7 +186,8 @@ if __name__ == "__main__":
         from pathlib import Path
         assets["/grafik"] = ("image/png", comparison(Path(folder)).read_bytes())
     with server:
-        print("SeaClear • http://localhost:8765", flush=True)
+        print(f"SeaClear • {SITE_URL}", flush=True)
+        open_in_chrome()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
